@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'darbak.zip'
       - 'darbak-static.zip'
 permissions:
   contents: write
@@ -11,24 +12,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unpack darbak-static.zip to repository root
+      - name: Unpack zip to repository root
         run: |
-          set -e
-          if [ ! -f darbak-static.zip ]; then echo 'darbak-static.zip not found'; ls -la; exit 1; fi
-          rm -rf .unpack-tmp && mkdir .unpack-tmp
-          unzip -o darbak-static.zip -d .unpack-tmp
-          if [ -f .unpack-tmp/index.html ]; then src=.unpack-tmp; else inner=$(find .unpack-tmp -mindepth 2 -maxdepth 4 -name index.html | head -n 1); if [ -n "$inner" ]; then src=$(dirname "$inner"); else src=.unpack-tmp; fi; fi
-          echo "Unpacking from: $src"
-          find "$src" -maxdepth 2 | head -n 100
-          rsync -a --exclude='.github/' --exclude='darbak-static.zip' "$src"/ ./
-          rm -rf .unpack-tmp darbak-static.zip
+          set -euxo pipefail
+          ZIP=""
+          if [ -f darbak.zip ]; then ZIP=darbak.zip; elif [ -f darbak-static.zip ]; then ZIP=darbak-static.zip; else echo 'No zip found'; exit 1; fi
+          rm -rf .unpack-tmp && mkdir -p .unpack-tmp
+          unzip -q "$ZIP" -d .unpack-tmp
+          find .unpack-tmp -maxdepth 3 -print | head -100
+          SRC=.unpack-tmp
+          if [ ! -f "$SRC/index.html" ] && [ ! -f "$SRC/public/index.html" ]; then
+            INNER=$(find .unpack-tmp -mindepth 2 -maxdepth 4 -name index.html | head -1 || true)
+            if [ -n "$INNER" ]; then SRC=$(dirname "$INNER"); fi
+          fi
+          echo "SRC=$SRC"
+          rsync -a --exclude '.github' --exclude '.unpack-tmp' --exclude 'darbak.zip' --exclude 'darbak-static.zip' --exclude 'node_modules' "$SRC"/ ./
+          if [ -f "$SRC/public/index.html" ]; then
+            echo 'Flattening public/ to root'
+            rsync -a --exclude 'node_modules' "$SRC/public"/ ./
+          fi
+          rm -rf .unpack-tmp darbak.zip darbak-static.zip
           touch .nojekyll
           ls -la
-      - name: Commit unpacked site
+      - name: Commit unpacked files
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          if git diff --cached --quiet; then echo 'No changes'; exit 0; fi
-          git commit -m 'Publish static site to root'
+          git commit -m 'Publish static site from zip' || echo 'Nothing to commit'
           git push
