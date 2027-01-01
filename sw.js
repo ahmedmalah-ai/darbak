@@ -1,6 +1,6 @@
 /* دربك service worker — app shell cache, network-first for pages */
-const CACHE = "darbak-v3";
-const SHELL = ["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"];
+const CACHE = "darbak-v2";
+const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -24,10 +24,10 @@ self.addEventListener("fetch", (e) => {
       fetch(e.request)
         .then((r) => {
           const copy = r.clone();
-          caches.open(CACHE).then((c) => c.put("./", copy));
+          caches.open(CACHE).then((c) => c.put("/", copy));
           return r;
         })
-        .catch(() => caches.match("./"))
+        .catch(() => caches.match("/"))
     );
     return;
   }

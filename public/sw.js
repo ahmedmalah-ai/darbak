@@ -1,5 +1,5 @@
 /* دربك service worker — app shell cache, network-first for pages */
-const CACHE = "darbak-v1";
+const CACHE = "darbak-v2";
 const SHELL = ["/", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png", "/icons/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
