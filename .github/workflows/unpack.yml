@@ -1,0 +1,27 @@
+name: unpack
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack darbak.zip at repository root
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile('darbak.zip') as z:
+              for n in z.namelist():
+                  print(n)
+              z.extractall('.')
+          PY
+          rm -f darbak.zip
+          rm -rf .github/workflows/unpack.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Unpack darbak.zip at root"
+          git push
